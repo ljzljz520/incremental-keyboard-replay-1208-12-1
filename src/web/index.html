@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>键盘回放窗口 · KPR 流式分段演奏记录</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">KP</div>
+      <div class="brand-text">
+        <h1>键盘回放窗口</h1>
+        <p>分段演奏记录流式收帧 · 按音名点亮琴键 · 音长完整回放 · 断点补全逐键一致</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <span id="conn-pill" class="pill pill-idle" role="status">● 待机</span>
+      <span id="match-pill" class="pill pill-muted" role="status">一致性：待自检</span>
+      <span id="fps-pill" class="pill pill-muted" title="浏览器渲染帧率">rAF —</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card stage-card" aria-label="键盘与回放">
+      <div class="transport-bar">
+        <div class="transport">
+          <button id="btn-tl-reset" class="btn icon-btn" title="回到开头" aria-label="回到开头">⏮</button>
+          <button id="btn-tl-play" class="btn btn-primary" aria-pressed="false">▶ 时间线回放</button>
+          <button id="btn-tl-stop" class="btn icon-btn" title="停止" aria-label="停止">⏹</button>
+          <select id="speed-select" class="select" aria-label="回放速度">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button id="btn-audio" class="btn btn-ghost" aria-pressed="false">🔇 声音关</button>
+        </div>
+        <div class="time-readout"><span id="tl-time">0.00</span><span class="time-sep">/</span><span id="tl-total">12.10 s</span></div>
+      </div>
+      <div class="progress-track" id="progress-track" title="点击跳转">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><i class="swatch" style="--sw:var(--p0)"></i>琴一 Piano I</span>
+        <span class="legend-item"><i class="swatch" style="--sw:var(--p1)"></i>琴二 Piano II</span>
+        <span class="legend-item"><i class="swatch swatch-dual"></i>同音交错 · 双键共按</span>
+        <span class="legend-note">键位 C3–C6（37 键），灯色按琴流区分</span>
+      </div>
+
+      <div id="keyboard" class="keyboard" role="group" aria-label="钢琴键盘 C3 到 C6"></div>
+
+      <div class="lanes">
+        <div class="lanes-head">
+          <span>双流逐音泳道（每条 = 成对起止的一段）</span>
+          <span class="lanes-scale">0 – <b id="lane-total">12.1</b> s</span>
+        </div>
+        <div class="lanes-body" id="lanes-body">
+          <div class="lane-row">
+            <span class="lane-label" style="--lane-color:var(--p0)">琴一</span>
+            <div class="lane-track" id="lane-0"></div>
+          </div>
+          <div class="lane-row">
+            <span class="lane-label" style="--lane-color:var(--p1)">琴二</span>
+            <div class="lane-track" id="lane-1"></div>
+          </div>
+          <div class="lane-playhead" id="lane-playhead"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-column">
+      <section class="card stream-card">
+        <h2 class="card-title">流式接收 <span class="title-tag">KPR1 帧</span></h2>
+        <div class="btn-grid">
+          <button id="btn-drill" class="btn btn-accent">⛔ 断流演练：更正已到 · 琴二差尾字节</button>
+          <button id="btn-resume" class="btn btn-success" disabled>✅ 补全续传</button>
+          <button id="btn-timed" class="btn">▶ 按谱面时序接收（实时回放）</button>
+          <button id="btn-fast" class="btn">⚡ 极速分块灌流</button>
+          <button id="btn-once" class="btn">📥 一次读完整曲（对照）</button>
+          <button id="btn-reset" class="btn btn-ghost">↺ 重置窗口</button>
+        </div>
+        <label class="chunk-row">
+          <span>模拟分块</span>
+          <input id="chunk-size" type="range" min="1" max="128" value="24" step="1">
+          <span id="chunk-size-val" class="chunk-val">24 B</span>
+        </label>
+
+        <div id="break-banner" class="break-banner" hidden>
+          <div class="break-title">⚠ 传输在字段尾部中断</div>
+          <div id="break-text" class="break-text"></div>
+          <div class="break-hint">只有收齐 CRC 的帧才会点灯；缺失帧保留在重组缓冲中，补全后自动续上。</div>
+        </div>
+
+        <dl class="stat-grid">
+          <div class="stat"><dt>已收字节</dt><dd id="st-bytes">0</dd></div>
+          <div class="stat"><dt>完整帧</dt><dd id="st-frames">0</dd></div>
+          <div class="stat"><dt>完整音</dt><dd id="st-notes">0/35</dd></div>
+          <div class="stat"><dt>更正帧</dt><dd id="st-corr">0/1</dd></div>
+          <div class="stat"><dt>重组缓冲</dt><dd id="st-buffered">0 B</dd></div>
+          <div class="stat"><dt>接收速率</dt><dd id="st-rate">—</dd></div>
+          <div class="stat stat-wide"><dt>收齐 → 亮键 P95（本次事件）</dt><dd id="st-p95">—</dd></div>
+        </dl>
+
+        <div class="export-row">
+          <button id="btn-export-json" class="btn btn-small">⬇ 导出逐音段 JSON</button>
+          <button id="btn-export-csv" class="btn btn-small">⬇ 导出参考清单 CSV</button>
+          <button id="btn-perf" class="btn btn-small">性能自检 6 万事件</button>
+        </div>
+        <div id="perf-result" class="perf-result" aria-live="polite"></div>
+      </section>
+
+      <section class="card table-card">
+        <div class="table-head">
+          <h2 class="card-title">参考逐音清单</h2>
+          <div class="filters" role="group" aria-label="过滤">
+            <button class="filter active" data-filter="all">全部 <b id="cnt-all">35</b></button>
+            <button class="filter" data-filter="pending">待续收 <b id="cnt-pending">35</b></button>
+            <button class="filter" data-filter="corrected">已更正 <b id="cnt-corrected">1</b></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="ref-table">
+            <thead>
+              <tr><th>#</th><th>琴</th><th>音名</th><th>起 ms</th><th>止 ms</th><th>时值</th><th>和弦组</th><th>接收状态</th></tr>
+            </thead>
+            <tbody id="ref-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card verify-card">
+        <div class="table-head">
+          <h2 class="card-title">逐键一致性自检</h2>
+          <button id="btn-verify-rerun" class="btn btn-small btn-ghost">重新运行</button>
+        </div>
+        <div id="verify-summary" class="verify-summary">正在对全部字节切分点运行校验…</div>
+        <ul id="verify-list" class="verify-list"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    KPR1：12 字节帧头 + 长度字段 + CRC16 · 任意字段中断只点亮完整音 · 增量补全与一次读完逐键一致 ·
+    浏览器与 <code>npm test</code> 共用 <code>src/core</code> 同一套实现
+  </footer>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

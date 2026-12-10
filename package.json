@@ -1,0 +1,20 @@
+{
+  "name": "kprec-keyboard-replay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Streaming segmented piano-record keyboard replay window with truncation-safe verification, dual-piano interleaving and duration corrections.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/web/server.mjs",
+    "serve": "node src/web/server.mjs",
+    "fixtures": "node scripts/build-fixtures.mjs",
+    "test": "node scripts/build-fixtures.mjs && node --test test/core.test.mjs && node scripts/run-checks.mjs",
+    "check": "node scripts/run-checks.mjs",
+    "perf": "node scripts/perf-bench.mjs",
+    "e2e": "node scripts/browser-check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

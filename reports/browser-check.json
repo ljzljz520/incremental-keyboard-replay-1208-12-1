@@ -1,0 +1,80 @@
+{
+  "finishedAt": "2026-12-10T21:37:41.976Z",
+  "base": "http://127.0.0.1:5199/",
+  "passed": 14,
+  "total": 14,
+  "ok": true,
+  "results": [
+    {
+      "name": "页面内自检 14 项全过并渲染 37 键 / 35 行",
+      "pass": true,
+      "detail": "{\"ok\":true,\"checks\":14,\"failed\":[],\"listFails\":0,\"keys\":37,\"rows\":35}"
+    },
+    {
+      "name": "断流点：横幅/胶囊/缓冲状态正确",
+      "pass": true,
+      "detail": "buffered=27 notes=29 pending=6"
+    },
+    {
+      "name": "断流点：琴一 #29 更正生效（2600ms），琴二 #30 不存在",
+      "pass": true,
+      "detail": "{\"id\":29,\"piano\":0,\"midi\":64,\"name\":\"E4\",\"start\":8200,\"duration\":2600,\"end\":10800,\"velocity\":88,\"corrected\":true,\"correctionCount\":1,\"originalDuration\":1400,\"seq\":28,\"receivedAt\":8690.39999999106,\"lastCorrectionSeq\":29}"
+    },
+    {
+      "name": "断流点：共享 E4 键此刻只亮琴一（id29），未被琴二残帧点亮",
+      "pass": true,
+      "detail": "key key-white lit-p0"
+    },
+    {
+      "name": "补全续传：35 段齐、匹配胶囊逐键一致、待续收归零",
+      "pass": true,
+      "detail": "{\"segments\":35,\"ended\":true,\"matchText\":\"逐键一致 35/35 ✓\",\"matchClass\":\"pill pill-ok\",\"connClass\":\"pill pill-ok\",\"pending\":\"0\",\"corrected\":\"1\",\"e4\":\"key key-white lit-p0\"}"
+    },
+    {
+      "name": "导出 JSON：35 行全部成对起止；#29 单段 2600ms 不重复；#30 为琴二段",
+      "pass": true,
+      "detail": "totalDuration=25480 pending=0"
+    },
+    {
+      "name": "导出 CSV：表头 + 35 行参考清单且含状态列",
+      "pass": true,
+      "detail": "lines=36"
+    },
+    {
+      "name": "浏览器性能自检：核心 >=60k/s 且核心/DOM P95 <22ms",
+      "pass": true,
+      "detail": "core=575264/s p95=0ms; dom=311526/s p95=0ms"
+    },
+    {
+      "name": "时间线回放：时钟前进且开场 C 和弦按成对区间点亮",
+      "pass": true,
+      "detail": "{\"time\":0.02,\"lit\":3,\"litMidis\":[60,64,67],\"playheadDisplay\":\"block\",\"btn\":\"⏸ 暂停回放\"}"
+    },
+    {
+      "name": "泳道分层：开场 C 和弦三条逐音段纵向错开、全部可见",
+      "pass": true,
+      "detail": "{\"trackH\":88,\"zero\":[{\"text\":\"C4\",\"top\":\"4px\"},{\"text\":\"E4\",\"top\":\"32px\"},{\"text\":\"G4\",\"top\":\"60px\"}]}"
+    },
+    {
+      "name": "时间线高潮：9000ms 两只琴同音 E4 双持（lit-dual），区间各自成对",
+      "pass": true,
+      "detail": "{\"time\":9.25,\"e4Class\":\"key key-white lit-p0 lit-p1 lit-dual\",\"lit\":1,\"holderCount\":2,\"holderSides\":{\"p0\":[\"tl-29\"],\"p1\":[\"tl-30\"]}}"
+    },
+    {
+      "name": "重置：35 行 / 35 泳道占位 / 35 待续收 / 键盘清空",
+      "pass": true,
+      "detail": "{\"rows\":35,\"bars\":35,\"pending\":\"35\",\"litKeys\":0,\"conn\":\"● 待机\"}"
+    },
+    {
+      "name": "浏览器无未捕获页面错误",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "浏览器控制台无意外 error",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "serverLogTail": "KPR keyboard replay window: http://127.0.0.1:5199/\ncore modules: http://127.0.0.1:5199/core/  | fixtures: /fixtures/etude-reference.json\n"
+}

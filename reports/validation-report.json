@@ -1,0 +1,168 @@
+{
+  "finishedAt": "2026-12-10T21:38:29.861Z",
+  "durationMs": 754,
+  "requirements": {
+    "throughputEventsPerSecond": 60000,
+    "p95LatencyMs": 22
+  },
+  "verification": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "练习曲内置 35 个逐音（含 5 个和弦组）",
+        "pass": true,
+        "detail": "notes=35 reference=35"
+      },
+      {
+        "name": "完整流一次读完解析出 36 帧（35 音 + 1 更正）",
+        "pass": true,
+        "detail": "{\"bytes\":1002,\"frames\":36,\"noteFrames\":35,\"correctionFrames\":1,\"otherFrames\":0}"
+      },
+      {
+        "name": "整曲逐音段全部成对起止且无重复行",
+        "pass": true,
+        "detail": "35 rows OK"
+      },
+      {
+        "name": "参考逐音表与一次读完结果逐键/逐时值一致",
+        "pass": true,
+        "detail": "mismatches=0"
+      },
+      {
+        "name": "琴一 E4( id29 ) 更正后为单段 [8200,10800) / 2600ms",
+        "pass": true,
+        "detail": "{\"d\":2600,\"end\":10800,\"c\":1}"
+      },
+      {
+        "name": "琴二同音 E4( id30 ) 交错起奏 [8800,10300) / 1500ms",
+        "pass": true,
+        "detail": "{\"p\":1,\"start\":8800,\"end\":10300}"
+      },
+      {
+        "name": "每个和弦组同时点亮（同起点、成员齐全）",
+        "pass": true,
+        "detail": "C 和弦:3音@0ms | Am 和弦:3音@2000ms | F 和弦:3音@4000ms | G 和弦:3音@6000ms | 终止和弦:5音@10800ms"
+      },
+      {
+        "name": "两只琴 E4 同音交错保留为两个独立成对段",
+        "pass": true,
+        "detail": "p0#29[8200,10800) p1#30[8800,10300)"
+      },
+      {
+        "name": "剧本断流点：琴一更正已生效，琴二连音 E4 仅差尾字节且未点亮",
+        "pass": true,
+        "detail": "cut=861/1002 held=27B notes=29 corr=1 bMissing=1"
+      },
+      {
+        "name": "补全续传后剧本点与一次读完逐键一致（35 段）",
+        "pass": true,
+        "detail": "rows=35"
+      },
+      {
+        "name": "逐字节断流等价校验（1003 个切分点，任意字段中断）",
+        "pass": true,
+        "detail": "cuts=1003 failures=0"
+      },
+      {
+        "name": "随机分块/随机断点续传校验（300 组）",
+        "pass": true,
+        "detail": "failures=0"
+      },
+      {
+        "name": "长音更正不重开、重叠不重复计数（单段伸展 1000→2000）",
+        "pass": true,
+        "detail": "rows=2 total=3000 piano0Coverage=2000 violations=0"
+      },
+      {
+        "name": "真实重弹（新 id）保留两条成对段，不误并",
+        "pass": true,
+        "detail": "#101[0,1000) #102[800,1800)"
+      }
+    ],
+    "summary": {
+      "bytes": 1002,
+      "frames": 36,
+      "notes": 35,
+      "cuts": 1003,
+      "randomTrials": 300,
+      "scenarioCut": 861
+    }
+  },
+  "performance": {
+    "bulk": {
+      "events": 60000,
+      "framesDelivered": 60000,
+      "lightCalls": 60000,
+      "elapsedMs": 92.626,
+      "eventsPerSecond": 647766,
+      "latencySamples": 60000,
+      "latency": {
+        "p50Ms": 0.0002,
+        "p95Ms": 0.0006,
+        "p99Ms": 0.0026,
+        "maxMs": 3.1782,
+        "meanMs": 0.0005
+      },
+      "gates": {
+        "throughput60k": true,
+        "p95Under22ms": true
+      },
+      "ok": true
+    },
+    "perFrame": {
+      "events": 20000,
+      "totalMs": 31.129,
+      "eventsPerSecond": 642496,
+      "p95Ms": 0.0013,
+      "p99Ms": 0.0024,
+      "maxMs": 3.073,
+      "ok": true
+    },
+    "pinned": {
+      "requirement": {
+        "minEventsPerSecond": 60000,
+        "maxP95LatencyMs": 22
+      },
+      "bulkBatch": {
+        "events": 60000,
+        "framesDelivered": 60000,
+        "lightCalls": 60000,
+        "elapsedMs": 131.099,
+        "eventsPerSecond": 457670,
+        "latencySamples": 60000,
+        "latency": {
+          "p50Ms": 0.0002,
+          "p95Ms": 0.0007,
+          "p99Ms": 0.0042,
+          "maxMs": 4.4348,
+          "meanMs": 0.0007
+        },
+        "gates": {
+          "throughput60k": true,
+          "p95Under22ms": true
+        },
+        "ok": true
+      },
+      "oneFramePerChunk": {
+        "events": 20000,
+        "totalMs": 57.559,
+        "eventsPerSecond": 347468,
+        "p95Ms": 0.0029,
+        "p99Ms": 0.0066,
+        "maxMs": 3.8491,
+        "ok": true
+      },
+      "ok": true,
+      "cpu": {
+        "platform": "linux",
+        "arch": "arm64",
+        "node": "v22.23.4"
+      }
+    }
+  },
+  "gates": {
+    "verification": true,
+    "performance": true
+  },
+  "ok": true
+}
