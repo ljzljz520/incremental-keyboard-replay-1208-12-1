@@ -3,7 +3,7 @@
 // framer, the engine applies it, and the attached "view" lights the key
 // (a Map/Set state update standing in for the browser classList write).
 
-import { encodeNoteFrame, nowMs } from './protocol.mjs';
+import { encodeNoteFrame, nowMs, NOTE_FRAME_SIZE } from './protocol.mjs';
 import { StreamingEngine } from './engine.mjs';
 
 export const THROUGHPUT_GATE_EVENTS_PER_SEC = 60_000;
@@ -116,8 +116,8 @@ export function benchmarkPerFrameArrival(count = 20_000) {
   const latencies = [];
   const engine = new StreamingEngine({ onEvent: (e) => { if (e.kind === 'note') view.press(e.segment.midi, e.segment.piano, e.segment.id); } });
   let off = 0;
-  // Frame size is fixed for NOTE_ON (28 B) in this generator.
-  const FRAME = 28;
+  // Frame size is fixed for NOTE_ON (header + 16 B payload + CRC).
+  const FRAME = NOTE_FRAME_SIZE;
   const tGlobal0 = nowMs();
   while (off < bytes.length) {
     const chunk = bytes.subarray(off, Math.min(off + FRAME, bytes.length));

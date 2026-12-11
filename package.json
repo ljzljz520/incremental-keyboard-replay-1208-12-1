@@ -8,8 +8,10 @@
     "start": "node src/web/server.mjs",
     "serve": "node src/web/server.mjs",
     "fixtures": "node scripts/build-fixtures.mjs",
-    "test": "node scripts/build-fixtures.mjs && node --test test/core.test.mjs && node scripts/run-checks.mjs",
+    "test": "node scripts/build-fixtures.mjs && node --test test/core.test.mjs test/hands.test.mjs && node scripts/run-checks.mjs",
     "check": "node scripts/run-checks.mjs",
+    "hand-accept": "node scripts/hand-acceptance.mjs",
+    "hand-perf": "node scripts/hand-perf-bench.mjs",
     "perf": "node scripts/perf-bench.mjs",
     "e2e": "node scripts/browser-check.mjs"
   },

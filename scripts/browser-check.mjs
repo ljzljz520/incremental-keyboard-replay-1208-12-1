@@ -100,7 +100,7 @@ try {
   });
   check('断流点：横幅/胶囊/缓冲状态正确',
     breakState.bannerVisible && /尾字节/.test(breakState.breakText) &&
-    breakState.connClass.includes('pill-broken') && breakState.buffered === 27 &&
+    breakState.connClass.includes('pill-broken') && breakState.buffered === 29 &&
     breakState.notes === 29 && breakState.resumeDisabled === false &&
     Number(breakState.pendingCount) === 6,
     `buffered=${breakState.buffered} notes=${breakState.notes} pending=${breakState.pendingCount}`);
@@ -240,19 +240,156 @@ try {
     JSON.stringify(climaxState));
   await page.click('#btn-tl-stop');
 
+  // 6c. Left/right hand split: in-page gates, teacher assignment, hand lanes,
+  //     mute preset and a live practice session scored against the R hand.
+  await page.waitForSelector('#hand-accept-result[data-ok="true"]', { timeout: 25000 });
+  const handGate = await page.evaluate(() => ({
+    acceptOk: window.__kprec.handAcceptanceReport?.ok === true,
+    acceptChecks: window.__kprec.handAcceptanceReport?.checks?.length ?? 0,
+    acceptPass: document.querySelectorAll('#hand-accept-result li.pass').length,
+    acceptFail: document.querySelectorAll('#hand-accept-result li.fail').length,
+    perfPanelOk: document.querySelector('#hand-perf-result')?.dataset.ok === 'true',
+    browserMatch: window.__kprec.handPerfReport?.browser?.annotationMatch === true,
+    browserMs: window.__kprec.handPerfReport?.browser?.elapsedMs ?? null,
+    dualOk: window.__kprec.handPerfReport?.nodeDual?.ok === true,
+    dualWall: window.__kprec.handPerfReport?.nodeDual?.wallMs ?? null,
+    lBars: document.querySelectorAll('#hand-lane-0 .hand-bar').length,
+    rBars: document.querySelectorAll('#hand-lane-1 .hand-bar').length,
+    handCells: document.querySelectorAll('#ref-tbody td.hand-cell').length,
+    fingerCells: document.querySelectorAll('#ref-tbody td.finger-cell').length,
+    switchNote: document.querySelector('#hand-switch-note')?.textContent || '',
+  }));
+  check('手部门①：浏览器内 32 和弦验收 10 项全过（含 910 切分点/半音号/换手长音）',
+    handGate.acceptOk && handGate.acceptChecks === 10 &&
+    handGate.acceptPass === 10 && handGate.acceptFail === 0,
+    `checks=${handGate.acceptChecks} pass=${handGate.acceptPass} fail=${handGate.acceptFail}`);
+  check('手部门②：10 万击键浏览器评分标注一致且 <1s，Node 双核报告等价',
+    handGate.perfPanelOk && handGate.browserMatch && Number(handGate.browserMs) < 1000 &&
+    handGate.dualOk === true && Number(handGate.dualWall) < 1000,
+    `browser=${handGate.browserMs}ms match=${handGate.browserMatch}; dualWall=${handGate.dualWall}ms dualOk=${handGate.dualOk}`);
+  check('手部门③：默认流内分配 14 左 / 21 右，表格 35 个手别+指法单元格，换手说明在位',
+    handGate.lBars === 14 && handGate.rBars === 21 && handGate.handCells === 35 &&
+    handGate.fingerCells === 35 && /#29/.test(handGate.switchNote) && /10800/.test(handGate.switchNote),
+    `L=${handGate.lBars} R=${handGate.rBars}`);
+
+  // Teacher reassigns note #1 (opening C chord, stream L finger 5) to R finger 2.
+  await page.selectOption('#editor-chord-select', { index: 0 });
+  await page.click('[data-edit-id="1"][data-edit-hand="1"]');
+  await page.selectOption('.edit-finger[data-edit-id="1"]', '2');
+  const editState = await page.evaluate(() => ({
+    ov: window.__kprec.hand.overrides.get(1) || null,
+    size: window.__kprec.hand.overrides.size,
+    l: document.querySelector('#hand-count-l').textContent,
+    r: document.querySelector('#hand-count-r').textContent,
+    bar1L: !!document.querySelector('#hand-lane-0 .hand-bar[data-id="1"]'),
+    bar1R: !!document.querySelector('#hand-lane-1 .hand-bar[data-id="1"]'),
+    tableHand1: document.querySelector('#ref-tbody tr[data-id="1"] td.hand-cell')?.textContent || '',
+    tableFinger1: document.querySelector('#ref-tbody tr[data-id="1"] td.finger-cell')?.textContent || '',
+    editorActiveR: !!document.querySelector('button[data-edit-id="1"][data-edit-hand="1"].active-r'),
+    fingerValue: document.querySelector('select.edit-finger[data-edit-id="1"]')?.value || null,
+  }));
+  check('教师编排：#1 改右手 2 指后覆盖生效，泳道/计数/表格即时联动 13/22',
+    editState.ov && editState.ov.hand === 1 && editState.ov.finger === 2 && editState.size === 1 &&
+    editState.l === '13' && editState.r === '22' && editState.bar1L === false && editState.bar1R === true &&
+    editState.tableHand1 === '右手' && /^2 /.test(editState.tableFinger1) &&
+    editState.editorActiveR === true && editState.fingerValue === '2',
+    JSON.stringify(editState));
+
+  await page.click('#btn-hand-assign-reset');
+  const resetEdit = await page.evaluate(() => ({
+    size: window.__kprec.hand.overrides.size,
+    l: document.querySelector('#hand-count-l').textContent,
+    r: document.querySelector('#hand-count-r').textContent,
+    bar1L: !!document.querySelector('#hand-lane-0 .hand-bar[data-id="1"]'),
+    bar1R: !!document.querySelector('#hand-lane-1 .hand-bar[data-id="1"]'),
+  }));
+  check('教师编排：恢复流内原始分配后回到 14/21 且 #1 回到左手泳道',
+    resetEdit.size === 0 && resetEdit.l === '14' && resetEdit.r === '21' &&
+    resetEdit.bar1L === true && resetEdit.bar1R === false,
+    JSON.stringify(resetEdit));
+
+  // One-click preset: mute the LEFT hand, practice the RIGHT hand.
+  await page.click('#preset-practice-r');
+  const presetState = await page.evaluate(() => ({
+    muteL: document.querySelector('#btn-mute-left').getAttribute('aria-pressed'),
+    muteR: document.querySelector('#btn-mute-right').getAttribute('aria-pressed'),
+    hand: window.__kprec.hand.practiceHand,
+    segActive: document.querySelector('.seg-btn.active[data-practice-hand]')?.dataset.practiceHand || null,
+    laneMuted: document.querySelector('#hand-lane-0').classList.contains('is-muted'),
+    kbMutedL: window.__kprec.keyboard.handMuted[0],
+  }));
+  check('练习预设：静音左手 + 选右手练习（按钮/泳道/键盘静音态一致）',
+    presetState.muteL === 'true' && presetState.muteR === 'false' && presetState.hand === 1 &&
+    presetState.segActive === '1' && presetState.laneMuted === true && presetState.kbMutedL === true,
+    JSON.stringify(presetState));
+
+  // Start a live session; a real pointer tap on E4 is recorded on the shared
+  // timeline clock (then the deterministic two-note track replaces it).
+  await page.click('#btn-practice-start');
+  await page.waitForFunction(() => window.__kprec.hand.practice.active === true, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__kprec.engine().getSegments().length === 35, null, { timeout: 10000 });
+  await page.click('.key[data-midi="64"]');
+  await sleep(150);
+  const liveCount = await page.evaluate(() => window.__kprec.hand.practice.recorder.count);
+  check('练习会话：真实点击 37 键键盘被 StudentTrackRecorder 记录', Number(liveCount) >= 1, `count=${liveCount}`);
+
+  const scoreState = await page.evaluate(() => {
+    const p = window.__kprec.hand.practice;
+    p.recorder.reset();
+    p.addPress(64, 0); // #2 R E4 at 0ms finger 1
+    p.addPress(67, 0); // #3 R G4 at 0ms finger 3
+    document.querySelector('#practice-count').textContent = String(p.recorder.count);
+    return { injected: p.recorder.count };
+  });
+  await page.click('#btn-practice-stop');
+  await page.waitForFunction(() => window.__kprec.hand.practice.score() !== null, null, { timeout: 5000 });
+  const scoreResult = await page.evaluate(() => {
+    const r = window.__kprec.hand.practice.score();
+    return {
+      targetCount: r.targetCount, hitCount: r.hitCount, missCount: r.missCount,
+      wrongKeyCount: r.wrongKeyCount, extraCount: r.extraCount, deferredCount: r.deferredCount,
+      score: r.score, handLabel: r.handLabel,
+      panelText: document.querySelector('#practice-score').textContent,
+      exportEnabled: document.querySelector('#btn-hand-export-score').disabled === false,
+      status: document.querySelector('#practice-status').textContent,
+      countText: document.querySelector('#practice-count').textContent,
+    };
+  });
+  check('练习评分：右手 21 目标，注入开场两音全中 → 2 命中 / 19 漏 / 无错键游离，得分 10',
+    scoreState.injected === 2 && scoreResult.targetCount === 21 && scoreResult.hitCount === 2 &&
+    scoreResult.missCount === 19 && scoreResult.wrongKeyCount === 0 && scoreResult.extraCount === 0 &&
+    scoreResult.deferredCount === 0 && scoreResult.score === 10 && scoreResult.handLabel === '右手' &&
+    /命中/.test(scoreResult.panelText) && scoreResult.exportEnabled && /10/.test(scoreResult.status),
+    JSON.stringify(scoreResult));
+  await page.screenshot({ path: resolve(root, 'reports/shot-hands.png'), fullPage: true });
+
+  // Teacher stream export must produce a downloadable .kprec with hand bytes.
+  const handStreamDownload = page.waitForEvent('download', { timeout: 10000 });
+  await page.click('#btn-hand-export-stream');
+  const dlHand = await handStreamDownload;
+  const handStreamPath = resolve(root, 'reports/e2e-hand-assigned.kprec');
+  await dlHand.saveAs(handStreamPath);
+  const handStreamBytes = readFileSync(handStreamPath);
+  check('教师分谱流导出：36 帧的 .kprec 可下载且含 hand/finger 尾字节（30B NOTE 帧）',
+    handStreamBytes.length > 1000 && handStreamBytes[0] === 0x4b && handStreamBytes[1] === 0x50,
+    `bytes=${handStreamBytes.length} magic=0x${handStreamBytes[0].toString(16)}${handStreamBytes[1].toString(16)}`);
+
   // 7. Reset returns to the all-pending reference view without duplicates.
   await page.click('#btn-reset');
   await sleep(200);
   const resetState = await page.evaluate(() => ({
     rows: document.querySelectorAll('#ref-tbody tr').length,
-    bars: document.querySelectorAll('.lane-bar').length,
+    bars: document.querySelectorAll('#lane-0 .lane-bar, #lane-1 .lane-bar').length,
+    handBarsStill: document.querySelectorAll('#hand-lane-0 .hand-bar, #hand-lane-1 .hand-bar').length,
     pending: document.querySelector('#cnt-pending').textContent,
     litKeys: document.querySelectorAll('.key.lit-p0, .key.lit-p1, .key.lit-dual').length,
+    handLitKeys: document.querySelectorAll('.key.lit-hand-l, .key.lit-hand-r, .key.lit-hand-dual').length,
     conn: document.querySelector('#conn-pill').textContent,
   }));
-  check('重置：35 行 / 35 泳道占位 / 35 待续收 / 键盘清空',
+  check('重置：35 行 / 35 双流占位 / 35 待续收 / 键盘清空（分手泳道保留投影）',
     resetState.rows === 35 && resetState.bars === 35 && resetState.pending === '35' &&
-    resetState.litKeys === 0 && /待机/.test(resetState.conn),
+    resetState.litKeys === 0 && resetState.handLitKeys === 0 && resetState.handBarsStill === 35 &&
+    /待机/.test(resetState.conn),
     JSON.stringify(resetState));
 
   await page.screenshot({ path: resolve(root, 'reports/shot-reset.png'), fullPage: true });

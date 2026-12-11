@@ -70,6 +70,8 @@ export class StreamingEngine {
       duration: n.duration >>> 0,
       end: (n.start + n.duration) >>> 0,
       velocity: n.velocity,
+      hand: n.hand === 1 ? 1 : 0,
+      finger: n.finger >= 1 && n.finger <= 5 ? n.finger : 0,
       corrected: false,
       correctionCount: 0,
       originalDuration: n.duration >>> 0,

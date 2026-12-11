@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "finishedAt": "2026-12-11T02:59:20.671Z",
+  "gateMs": 1000,
+  "serial": {
+    "ok": true,
+    "gateMs": 1000,
+    "pressCount": 100000,
+    "targetCount": 2000,
+    "scoreMs": 60.545,
+    "summarizeMs": 0.276,
+    "serializeMs": 0.084,
+    "elapsedMs": 60.905,
+    "jsonBytes": 47251,
+    "annotationMatch": true,
+    "mismatches": [],
+    "counts": {
+      "hits": 1600,
+      "misses": 400,
+      "wrongKeys": 0,
+      "extras": 98400,
+      "score": 80,
+      "accuracy": 0.8
+    }
+  },
+  "dualCore": {
+    "ok": true,
+    "cores": 2,
+    "totalPresses": 100000,
+    "wallMs": 122.93,
+    "serialMs": 35.784,
+    "equivalence": {
+      "left": true,
+      "right": true
+    },
+    "annotationMatch": {
+      "left": true,
+      "right": true
+    },
+    "counts": {
+      "left": {
+        "hits": 800,
+        "misses": 200,
+        "extras": 49200
+      },
+      "right": {
+        "hits": 800,
+        "misses": 200,
+        "extras": 49200
+      }
+    }
+  }
+}

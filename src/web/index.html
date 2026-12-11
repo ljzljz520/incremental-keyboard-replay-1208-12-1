@@ -47,7 +47,9 @@
         <span class="legend-item"><i class="swatch" style="--sw:var(--p0)"></i>琴一 Piano I</span>
         <span class="legend-item"><i class="swatch" style="--sw:var(--p1)"></i>琴二 Piano II</span>
         <span class="legend-item"><i class="swatch swatch-dual"></i>同音交错 · 双键共按</span>
-        <span class="legend-note">键位 C3–C6（37 键），灯色按琴流区分</span>
+        <span class="legend-item"><i class="swatch" style="--sw:var(--hand-l)"></i>左手分轨</span>
+        <span class="legend-item"><i class="swatch" style="--sw:var(--hand-r)"></i>右手分轨</span>
+        <span class="legend-note">键位外圈色 + 角标数字 = 教师写入事件流的手别 / 指法（键位 C3–C6，37 键）</span>
       </div>
 
       <div id="keyboard" class="keyboard" role="group" aria-label="钢琴键盘 C3 到 C6"></div>
@@ -68,6 +70,106 @@
           </div>
           <div class="lane-playhead" id="lane-playhead"></div>
         </div>
+      </div>
+    </section>
+
+    <section class="card hand-card" id="hand-card" aria-label="左右手练习分轨">
+      <div class="hand-card-head">
+        <h2 class="card-title">左右手练习分轨 <span class="title-tag">手别 / 指法 / 延音结束 都在事件流里</span></h2>
+        <div class="hand-toolbar">
+          <span class="hand-meta" id="hand-meta"></span>
+          <button id="btn-hand-accept" class="btn btn-small btn-accent2">✓ 32 和弦验收</button>
+          <button id="btn-hand-perf" class="btn btn-small">⚡ 10 万击键回看</button>
+          <button id="btn-hand-export-stream" class="btn btn-small">⬇ 导出教师分谱流</button>
+          <button id="btn-hand-export-score" class="btn btn-small" disabled>⬇ 导出练习成绩</button>
+        </div>
+      </div>
+
+      <div class="hand-grid">
+        <section class="hand-panel editor-panel" aria-label="教师指法编排">
+          <h3 class="hand-panel-title">① 教师照着指法给和弦每个音分配手别</h3>
+          <label class="editor-chord-row" for="editor-chord-select">选择和弦（按同时起奏分组）
+            <select id="editor-chord-select" class="select"></select>
+          </label>
+          <div id="hand-editor-notes" class="editor-notes"></div>
+          <div class="editor-actions">
+            <button id="btn-hand-assign-reset" class="btn btn-small btn-ghost">↺ 恢复流内原始分配</button>
+            <span id="hand-assign-summary" class="editor-summary"></span>
+          </div>
+          <p class="editor-hint">每行可切换 <b class="hl-l">左手</b> / <b class="hl-r">右手</b> 并选择 1–5 指法；改动立即反映到分手泳道、键位角标与练习评分，并可把有效分配重新编码进每个 NOTE_ON 的 hand/finger 尾字节导出 .kprec。延音结束仍由 start+duration 与 CORRECT_DURATION 更正决定（如 #29 长音 1400→2600ms，止 10800ms）。</p>
+        </section>
+
+        <section class="hand-panel tracks-panel" aria-label="分手时间线">
+          <h3 class="hand-panel-title">② 分手时间线（条内角标 = 指法 1–5）</h3>
+          <div class="hand-lanes-head">
+            <span>流内分配：<b class="hl-l" id="hand-count-l">0</b> 左手音 · <b class="hl-r" id="hand-count-r">0</b> 右手音</span>
+            <span class="lanes-scale">0 – <b id="hand-lane-total">12.1</b> s</span>
+          </div>
+          <div class="hand-lanes-body" id="hand-lanes-body">
+            <div class="lane-row">
+              <span class="lane-label hand-label-l" style="--lane-color:var(--hand-l)">左手 L</span>
+              <div class="lane-track hand-track" id="hand-lane-0"></div>
+            </div>
+            <div class="lane-row">
+              <span class="lane-label hand-label-r" style="--lane-color:var(--hand-r)">右手 R</span>
+              <div class="lane-track hand-track" id="hand-lane-1"></div>
+            </div>
+            <div class="lane-playhead" id="hand-playhead"></div>
+          </div>
+          <div class="hand-switch-note" id="hand-switch-note"></div>
+        </section>
+
+        <section class="hand-panel practice-panel" aria-label="学生练习与评分">
+          <h3 class="hand-panel-title">③ 学生任选一手静音，跟弹另一手并评分</h3>
+          <div class="seg" role="group" aria-label="评分练习手">
+            <button type="button" class="seg-btn active" data-practice-hand="1">右手练习 · 评分</button>
+            <button type="button" class="seg-btn" data-practice-hand="0">左手练习 · 评分</button>
+          </div>
+          <div class="mute-row">
+            <button id="btn-mute-left" class="mute-btn" aria-pressed="false"><span class="mute-ico">🔊</span> 左手放音</button>
+            <button id="btn-mute-right" class="mute-btn" aria-pressed="false"><span class="mute-ico">🔊</span> 右手放音</button>
+          </div>
+          <div class="preset-row">
+            <button id="preset-practice-r" class="btn btn-small">一键：静音左手 · 我弹右手</button>
+            <button id="preset-practice-l" class="btn btn-small">一键：静音右手 · 我弹左手</button>
+          </div>
+          <label class="window-row" for="score-window">击键匹配窗口
+            <select id="score-window" class="select">
+              <option value="80">±80 ms</option>
+              <option value="160" selected>±160 ms</option>
+              <option value="250">±250 ms</option>
+              <option value="400">±400 ms</option>
+            </select>
+          </label>
+          <div class="practice-actions">
+            <button id="btn-practice-start" class="btn btn-primary">▶ 开始练习（回放跟弹）</button>
+            <button id="btn-practice-stop" class="btn btn-success" disabled>■ 结束并评分</button>
+          </div>
+          <div class="practice-live">
+            <span>已记录击键 <b id="practice-count">0</b></span>
+            <span id="practice-status" class="practice-status">未开始</span>
+          </div>
+          <div id="practice-score" class="practice-score" aria-live="polite">
+            <div class="practice-empty">点“开始练习”后在上方 37 键键盘上弹奏所选手的谱面；结束后给出命中、漏音、按错键（每条都归到练习手本手）与游离击键。</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="hand-gate-grid">
+        <section class="hand-gate-panel">
+          <div class="hand-gate-head">
+            <h3>验收场景：32 个交叉指法和弦（含 8 条错键 / 2 漏音 / 3 游离 / 半音号尾帧 / 同音换手长音）</h3>
+            <button id="btn-hand-accept-rerun" class="btn btn-small btn-ghost">重跑</button>
+          </div>
+          <div id="hand-accept-result" class="hand-accept-result" data-ok=""></div>
+        </section>
+        <section class="hand-gate-panel">
+          <div class="hand-gate-head">
+            <h3>性能门：100,000 次击键回看必须对上逐音标注且 1 秒内刷出；双核 worker 等价</h3>
+            <button id="btn-hand-perf-rerun" class="btn btn-small btn-ghost">重跑</button>
+          </div>
+          <div id="hand-perf-result" class="hand-perf-result" data-ok=""></div>
+        </section>
       </div>
     </section>
 
@@ -124,7 +226,7 @@
         <div class="table-wrap">
           <table id="ref-table">
             <thead>
-              <tr><th>#</th><th>琴</th><th>音名</th><th>起 ms</th><th>止 ms</th><th>时值</th><th>和弦组</th><th>接收状态</th></tr>
+              <tr><th>#</th><th>琴</th><th>手</th><th>指法</th><th>音名</th><th>起 ms</th><th>止 ms</th><th>时值</th><th>和弦组</th><th>接收状态</th></tr>
             </thead>
             <tbody id="ref-tbody"></tbody>
           </table>
@@ -143,8 +245,8 @@
   </main>
 
   <footer class="footer">
-    KPR1：12 字节帧头 + 长度字段 + CRC16 · 任意字段中断只点亮完整音 · 增量补全与一次读完逐键一致 ·
-    浏览器与 <code>npm test</code> 共用 <code>src/core</code> 同一套实现
+    KPR1：12 字节帧头 + 长度字段 + CRC16 · NOTE_ON 16 字节载荷含 hand/finger · 任意字段中断只点亮完整音 · 增量补全与一次读完逐键一致 ·
+    浏览器与 <code>npm test</code> 共用 <code>src/core</code> 同一套实现（含 32 和弦分手验收与 10 万击键性能门）
   </footer>
 
   <script type="module" src="./app.mjs"></script>

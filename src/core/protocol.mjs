@@ -11,6 +11,12 @@
 //   bytes payload
 //   u16 crc16      = CRC-16/IBM over every preceding byte (header + payload)
 //
+// NOTE_ON payload (16 B) carries the left/right hand split straight in the
+// score event stream:
+//   u32 id (音号) · u8 midi · u32 startMs · u32 durationMs (延音长度,
+//   end = start + effective duration after CORRECT_DURATION) · u8 velocity ·
+//   u8 hand (0 = 左手, 1 = 右手) · u8 finger (指法 0 = 未指定, 1..5)
+//
 // A framer only ever delivers a frame once the FULL declared frame (including
 // its CRC) has arrived. A byte cut in any field therefore leaves a partial
 // frame buffered and cannot produce a note.
@@ -28,8 +34,11 @@ export const EventType = Object.freeze({
   META: 3,
 });
 
-// NOTE_ON payload: u32 id, u8 midi, u32 startMs, u32 durationMs, u8 velocity (14 B)
-export const NOTE_PAYLOAD_SIZE = 14;
+// NOTE_ON payload: u32 id, u8 midi, u32 startMs, u32 durationMs, u8 velocity,
+// u8 hand, u8 finger (16 B).
+export const NOTE_PAYLOAD_SIZE = 16;
+// Full on-wire size of a NOTE_ON frame (header + payload + CRC).
+export const NOTE_FRAME_SIZE = HEADER_SIZE + NOTE_PAYLOAD_SIZE + CRC_SIZE;
 // CORRECT_DURATION payload: u32 targetId, u32 durationMs (8 B)
 export const CORRECTION_PAYLOAD_SIZE = 8;
 
@@ -80,7 +89,7 @@ export function encodeFrame({ piano = 0, type, seq = 0, flags = 0, payload = new
   return out;
 }
 
-export function encodeNotePayload({ id, midi, start, duration, velocity }) {
+export function encodeNotePayload({ id, midi, start, duration, velocity, hand = 0, finger = 0 }) {
   const p = new Uint8Array(NOTE_PAYLOAD_SIZE);
   const v = new DataView(p.buffer);
   writeU32(v, 0, id);
@@ -88,6 +97,8 @@ export function encodeNotePayload({ id, midi, start, duration, velocity }) {
   writeU32(v, 5, start);
   writeU32(v, 9, duration);
   p[13] = velocity & 0xff;
+  p[14] = (hand === 1 ? 1 : 0); // 0 左手 / 1 右手
+  p[15] = Math.max(0, Math.min(5, Number(finger) | 0)) & 0xff; // 0 未指定 / 1..5 指法
   return p;
 }
 
@@ -125,6 +136,9 @@ export function decodeNotePayload(p) {
     start: readU32(v, 5),
     duration: readU32(v, 9),
     velocity: p[13],
+    // Old 14-byte payloads decode with hand/finger defaulting to unspecified.
+    hand: p.length >= 15 ? (p[14] === 1 ? 1 : 0) : 0,
+    finger: p.length >= 16 ? (p[15] >= 1 && p[15] <= 5 ? p[15] : 0) : 0,
   };
 }
 
@@ -204,6 +218,37 @@ export class FrameFramer {
 
   get bufferedBytes() {
     return this._len - this._pos;
+  }
+
+  // Inspect the buffered tail that has not yet become a deliverable frame.
+  // Returns null when every buffered byte belongs to complete frames. The
+  // practice scorer uses this to keep a half-arrived note id in "pending"
+  // rather than counting the student's matching press as a wrong key.
+  peekPartial() {
+    const remaining = this._len - this._pos;
+    if (remaining === 0) return null;
+    const base = this._pos;
+    if (remaining < HEADER_SIZE) {
+      return { kind: 'header', bufferedBytes: remaining, headerComplete: false };
+    }
+    const payloadLen = new DataView(this._buf.buffer).getUint16(base + 10, true);
+    const total = HEADER_SIZE + payloadLen + CRC_SIZE;
+    if (remaining >= total) return null;
+    const type = this._buf[base + 4];
+    const payloadBytes = Math.max(0, Math.min(payloadLen, remaining - HEADER_SIZE));
+    const isNote = type === EventType.NOTE_ON;
+    return {
+      kind: 'frame',
+      type,
+      payloadLen,
+      frameTotal: total,
+      bufferedBytes: remaining,
+      missingBytes: total - remaining,
+      payloadBytes,
+      idBytesPresent: isNote ? Math.min(4, payloadBytes) : null,
+      idComplete: isNote ? payloadBytes >= 4 : null,
+      fingerComplete: isNote ? payloadBytes >= NOTE_PAYLOAD_SIZE : null,
+    };
   }
 
   _compact() {

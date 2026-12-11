@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   encodeNoteFrame, encodeCorrectionFrame, FrameFramer, parseAllFrames,
-  crc16IBM, concatBytes,
+  crc16IBM, concatBytes, NOTE_PAYLOAD_SIZE, NOTE_FRAME_SIZE,
 } from '../src/core/protocol.mjs';
 import { nameToMidi, midiToName, buildKeyLayout, isBlack } from '../src/core/notes.mjs';
 import { StreamingEngine, KeyLighter } from '../src/core/engine.mjs';
@@ -44,7 +44,17 @@ test('frame codec round trips note and correction payloads with CRC', () => {
   assert.equal(f.magic ?? true, true);
   assert.equal(f.piano, 1);
   assert.equal(f.seq, 7);
-  assert.deepEqual(f.note, { id: 42, midi: 72, start: 1234, duration: 567, velocity: 99 });
+  assert.deepEqual(f.note, { id: 42, midi: 72, start: 1234, duration: 567, velocity: 99, hand: 0, finger: 0 });
+
+  const handNote = parseAllFrames(encodeNoteFrame({
+    id: 43, piano: 0, midi: 64, start: 10, duration: 200, velocity: 80, hand: 1, finger: 3,
+  }, 1)).frames[0];
+  assert.deepEqual(
+    { hand: handNote.note.hand, finger: handNote.note.finger },
+    { hand: 1, finger: 3 },
+  );
+  assert.equal(NOTE_PAYLOAD_SIZE, 16);
+  assert.equal(NOTE_FRAME_SIZE, 30);
 
   const corr = encodeCorrectionFrame({ targetId: 42, piano: 1, duration: 9999 }, 8);
   const cf = parseAllFrames(corr).frames[0];

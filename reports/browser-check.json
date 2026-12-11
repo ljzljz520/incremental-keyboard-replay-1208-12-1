@@ -1,8 +1,8 @@
 {
-  "finishedAt": "2026-12-10T21:37:41.976Z",
+  "finishedAt": "2026-12-11T02:57:17.010Z",
   "base": "http://127.0.0.1:5199/",
-  "passed": 14,
-  "total": 14,
+  "passed": 23,
+  "total": 23,
   "ok": true,
   "results": [
     {
@@ -13,12 +13,12 @@
     {
       "name": "断流点：横幅/胶囊/缓冲状态正确",
       "pass": true,
-      "detail": "buffered=27 notes=29 pending=6"
+      "detail": "buffered=29 notes=29 pending=6"
     },
     {
       "name": "断流点：琴一 #29 更正生效（2600ms），琴二 #30 不存在",
       "pass": true,
-      "detail": "{\"id\":29,\"piano\":0,\"midi\":64,\"name\":\"E4\",\"start\":8200,\"duration\":2600,\"end\":10800,\"velocity\":88,\"corrected\":true,\"correctionCount\":1,\"originalDuration\":1400,\"seq\":28,\"receivedAt\":8690.39999999106,\"lastCorrectionSeq\":29}"
+      "detail": "{\"id\":29,\"piano\":0,\"midi\":64,\"name\":\"E4\",\"start\":8200,\"duration\":2600,\"end\":10800,\"velocity\":88,\"hand\":0,\"finger\":4,\"corrected\":true,\"correctionCount\":1,\"originalDuration\":1400,\"seq\":28,\"receivedAt\":8787.599999999627,\"lastCorrectionSeq\":29}"
     },
     {
       "name": "断流点：共享 E4 键此刻只亮琴一（id29），未被琴二残帧点亮",
@@ -43,12 +43,12 @@
     {
       "name": "浏览器性能自检：核心 >=60k/s 且核心/DOM P95 <22ms",
       "pass": true,
-      "detail": "core=575264/s p95=0ms; dom=311526/s p95=0ms"
+      "detail": "core=671141/s p95=0ms; dom=412371/s p95=0ms"
     },
     {
       "name": "时间线回放：时钟前进且开场 C 和弦按成对区间点亮",
       "pass": true,
-      "detail": "{\"time\":0.02,\"lit\":3,\"litMidis\":[60,64,67],\"playheadDisplay\":\"block\",\"btn\":\"⏸ 暂停回放\"}"
+      "detail": "{\"time\":0,\"lit\":3,\"litMidis\":[60,64,67],\"playheadDisplay\":\"block\",\"btn\":\"⏸ 暂停回放\"}"
     },
     {
       "name": "泳道分层：开场 C 和弦三条逐音段纵向错开、全部可见",
@@ -58,12 +58,57 @@
     {
       "name": "时间线高潮：9000ms 两只琴同音 E4 双持（lit-dual），区间各自成对",
       "pass": true,
-      "detail": "{\"time\":9.25,\"e4Class\":\"key key-white lit-p0 lit-p1 lit-dual\",\"lit\":1,\"holderCount\":2,\"holderSides\":{\"p0\":[\"tl-29\"],\"p1\":[\"tl-30\"]}}"
+      "detail": "{\"time\":9.25,\"e4Class\":\"key key-white lit-p0 lit-p1 lit-dual lit-hand-dual\",\"lit\":1,\"holderCount\":2,\"holderSides\":{\"p0\":[\"tl-29\"],\"p1\":[\"tl-30\"]}}"
     },
     {
-      "name": "重置：35 行 / 35 泳道占位 / 35 待续收 / 键盘清空",
+      "name": "手部门①：浏览器内 32 和弦验收 10 项全过（含 910 切分点/半音号/换手长音）",
       "pass": true,
-      "detail": "{\"rows\":35,\"bars\":35,\"pending\":\"35\",\"litKeys\":0,\"conn\":\"● 待机\"}"
+      "detail": "checks=10 pass=10 fail=0"
+    },
+    {
+      "name": "手部门②：10 万击键浏览器评分标注一致且 <1s，Node 双核报告等价",
+      "pass": true,
+      "detail": "browser=49.6ms match=true; dualWall=188.991ms dualOk=true"
+    },
+    {
+      "name": "手部门③：默认流内分配 14 左 / 21 右，表格 35 个手别+指法单元格，换手说明在位",
+      "pass": true,
+      "detail": "L=14 R=21"
+    },
+    {
+      "name": "教师编排：#1 改右手 2 指后覆盖生效，泳道/计数/表格即时联动 13/22",
+      "pass": true,
+      "detail": "{\"ov\":{\"hand\":1,\"finger\":2},\"size\":1,\"l\":\"13\",\"r\":\"22\",\"bar1L\":false,\"bar1R\":true,\"tableHand1\":\"右手\",\"tableFinger1\":\"2 食指\",\"editorActiveR\":true,\"fingerValue\":\"2\"}"
+    },
+    {
+      "name": "教师编排：恢复流内原始分配后回到 14/21 且 #1 回到左手泳道",
+      "pass": true,
+      "detail": "{\"size\":0,\"l\":\"14\",\"r\":\"21\",\"bar1L\":true,\"bar1R\":false}"
+    },
+    {
+      "name": "练习预设：静音左手 + 选右手练习（按钮/泳道/键盘静音态一致）",
+      "pass": true,
+      "detail": "{\"muteL\":\"true\",\"muteR\":\"false\",\"hand\":1,\"segActive\":\"1\",\"laneMuted\":true,\"kbMutedL\":true}"
+    },
+    {
+      "name": "练习会话：真实点击 37 键键盘被 StudentTrackRecorder 记录",
+      "pass": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "练习评分：右手 21 目标，注入开场两音全中 → 2 命中 / 19 漏 / 无错键游离，得分 10",
+      "pass": true,
+      "detail": "{\"targetCount\":21,\"hitCount\":2,\"missCount\":19,\"wrongKeyCount\":0,\"extraCount\":0,\"deferredCount\":0,\"score\":10,\"handLabel\":\"右手\",\"panelText\":\"102命中19漏音0按错键0游离击键0暂挂21右手目标漏音（按流内指法提示）漏音#4 E4 @500ms · 指法 2 · 应止 950ms漏音#5 G4 @1000ms · 指法 3 · 应止 1450ms漏音#6 C5 @1500ms · 指法 5 · 应止 1980ms漏音#8 C4 @2000ms · 指法 1 · 应止 2480ms漏音#9 E4 @2000ms · 指法 2 · 应止 2480ms漏音#10 A4 @2500ms · 指法 4 · 应止 2950ms漏音#11 C5 @3000ms · 指法 5 · 应止 3450ms漏音#12 E5 @3500ms · 指法 5 · 应止 3980ms漏音#16 E4 @4000ms · 指法 2 · 应止 4900ms漏音#17 F4 @4500ms · 指法 3 · 应止 4950ms漏音#18 G4 @5000ms · 指法 4 · 应止 5900ms漏音#20 C5 @5500ms · 指法 5 · 应止 5980ms漏音#24 D4 @6000ms · 指法 1 · 应止 6900ms漏音#25 G4 @6500ms · 指法 3 · 应止 6950ms漏音#27 B4 @7000ms · 指法 2 · 应止 7450ms漏音#28 D5 @7500ms · 指法 4 · 应止 7980ms漏音#30 E4 @8800ms · 指法 1 · 应止 10300ms漏音#34 G4 @10800ms · 指法 1 · 应止 12100ms漏音#35 C5 @10800ms · 指法 5 · 应止 12100ms\",\"exportEnabled\":true,\"status\":\"评分完成 · 10 分（命中 2/21）\",\"countText\":\"2\"}"
+    },
+    {
+      "name": "教师分谱流导出：36 帧的 .kprec 可下载且含 hand/finger 尾字节（30B NOTE 帧）",
+      "pass": true,
+      "detail": "bytes=1072 magic=0x4b50"
+    },
+    {
+      "name": "重置：35 行 / 35 双流占位 / 35 待续收 / 键盘清空（分手泳道保留投影）",
+      "pass": true,
+      "detail": "{\"rows\":35,\"bars\":35,\"handBarsStill\":35,\"pending\":\"35\",\"litKeys\":0,\"handLitKeys\":0,\"conn\":\"● 待机\"}"
     },
     {
       "name": "浏览器无未捕获页面错误",

@@ -2,11 +2,16 @@
 // Every exported row has exactly one paired start/end; corrections amend the
 // row in place instead of appending overlapping reopen segments.
 
+export const HAND_NAMES = ['左手', '右手'];
+
 export function segmentRow(s) {
   return {
     id: s.id,
     piano: s.piano,
     pianoName: s.piano === 0 ? '琴一 · Piano I' : '琴二 · Piano II',
+    hand: s.hand === 1 ? 1 : 0,
+    handName: HAND_NAMES[s.hand === 1 ? 1 : 0],
+    finger: s.finger || 0,
     midi: s.midi,
     note: s.name,
     startMs: s.start,
@@ -23,11 +28,15 @@ export function segmentRow(s) {
 export function serializeSegments(engine, extra = {}) {
   const segments = engine.getSegments().map(segmentRow);
   const byPiano = {};
+  const byHand = { 0: { hand: 0, handName: HAND_NAMES[0], segmentCount: 0, totalDurationMs: 0 },
+    1: { hand: 1, handName: HAND_NAMES[1], segmentCount: 0, totalDurationMs: 0 } };
   let totalDurationMs = 0;
   for (const row of segments) {
     byPiano[row.piano] = byPiano[row.piano] || { piano: row.piano, segmentCount: 0, totalDurationMs: 0 };
     byPiano[row.piano].segmentCount += 1;
     byPiano[row.piano].totalDurationMs += row.durationMs;
+    byHand[row.hand].segmentCount += 1;
+    byHand[row.hand].totalDurationMs += row.durationMs;
     totalDurationMs += row.durationMs;
   }
   return {
@@ -38,6 +47,7 @@ export function serializeSegments(engine, extra = {}) {
     segmentCount: segments.length,
     totalDurationMs,
     byPiano: Object.values(byPiano),
+    byHand: Object.values(byHand),
     segments,
     ...extra,
   };
@@ -50,15 +60,16 @@ function csvEscape(value) {
 
 export function referenceToCsv(referenceRows, statusById = new Map()) {
   const header = [
-    '序号', 'id', '琴流', '琴名', '音名', 'midi',
+    '序号', 'id', '琴流', '琴名', '分手', '指法', '音名', 'midi',
     '起始ms', '结束ms', '回放时值ms', '参考时值ms',
     '已更正', '更正说明', '和弦组', '接收状态',
   ];
   const lines = [header.join(',')];
   for (const r of referenceRows) {
     const status = statusById.get(r.id) || { state: 'pending', label: '待续收' };
+    const handName = r.hand === 1 ? '右手' : '左手';
     lines.push([
-      r.order, r.id, r.piano, r.pianoLabel, r.name, r.midi,
+      r.order, r.id, r.piano, r.pianoLabel, handName, r.finger || 0, r.name, r.midi,
       r.start, r.end, r.duration, r.duration,
       r.corrected ? 'yes' : 'no',
       r.correctionReason || '',

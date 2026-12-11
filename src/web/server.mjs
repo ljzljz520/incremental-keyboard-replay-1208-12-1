@@ -12,6 +12,7 @@ const root = resolve(here, '..', '..'); // /workspace
 const WEB_ROOT = join(root, 'src', 'web');
 const CORE_ROOT = join(root, 'src', 'core');
 const FIXTURE_ROOT = join(root, 'fixtures');
+const REPORT_ROOT = join(root, 'reports');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -43,6 +44,8 @@ const server = createServer(async (req, res) => {
       file = safeJoin(CORE_ROOT, pathname.slice('/core/'.length));
     } else if (pathname.startsWith('/fixtures/')) {
       file = safeJoin(FIXTURE_ROOT, pathname.slice('/fixtures/'.length));
+    } else if (pathname.startsWith('/reports/')) {
+      file = safeJoin(REPORT_ROOT, pathname.slice('/reports/'.length));
     } else {
       file = safeJoin(WEB_ROOT, pathname.replace(/^\/+/, ''));
     }

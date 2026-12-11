@@ -31,7 +31,8 @@ function deepEqualRows(a, b) {
   return a.id === b.id && a.piano === b.piano && a.midi === b.midi && a.name === b.name &&
     a.start === b.start && a.end === b.end && a.duration === b.duration &&
     a.velocity === b.velocity && !!a.corrected === !!b.corrected &&
-    (a.correctionCount || 0) === (b.correctionCount || 0);
+    (a.correctionCount || 0) === (b.correctionCount || 0) &&
+    (a.hand ?? 0) === (b.hand ?? 0) && (a.finger || 0) === (b.finger || 0);
 }
 
 export function buildReferenceStatus(engine, reference = REFERENCE) {
@@ -82,6 +83,7 @@ export function runVerification() {
     const match = seg && seg.id === r.id && seg.piano === r.piano && seg.midi === r.midi &&
       seg.name === r.name && seg.start === r.start && seg.end === r.end &&
       seg.duration === r.duration && seg.velocity === r.velocity &&
+      seg.hand === r.hand && seg.finger === r.finger &&
       seg.corrected === !!r.corrected;
     if (!match) refMismatch++;
   }
@@ -148,7 +150,9 @@ export function runVerification() {
       const raw = rawNotes.get(e.segment.id);
       if (!raw || raw.piano !== e.segment.piano ||
         raw.raw.midi !== e.segment.midi || raw.raw.start !== e.segment.start ||
-        raw.raw.duration !== e.segment.originalDuration) {
+        raw.raw.duration !== e.segment.originalDuration ||
+        (raw.raw.hand ?? 0) !== (e.segment.hand ?? 0) ||
+        (raw.raw.finger || 0) !== (e.segment.finger || 0)) {
         fieldsOk = false;
       }
     }
